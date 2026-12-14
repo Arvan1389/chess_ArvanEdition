@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <!-- این خط برای جلوگیری از زوم و حرکت ناخواسته صفحه در موبایل حیاتی است -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chess Pro - Arvan Edition</title>
+    
+    <!-- فایل CSS شما -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- کتابخانه‌های مورد نیاز از طریق CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+</head>
+<body>
+
+    <!-- کانتینر اصلی برای مدیریت چیدمان در موبایل و دسکتاپ -->
+    <div id="game-container">
+        
+        <!-- نمایش وضعیت بازی (کیش، مات یا نوبت) -->
+        <div id="statusBox">در حال بارگذاری...</div>
+        
+        <!-- صفحه اصلی شطرنج -->
+        <div id="board"></div>
+
+        <!-- بخش تنظیمات و انتخاب سطح سختی -->
+        <div class="controls">
+            <div id="evalBox">سطح سختی:</div>
+            <select id="difficulty">
+                <option value="easy">آسان</option>
+                <option value="medium">متوسط</option>
+                <option value="impossible">غیرممکن (God Mode)</option>
+            </select>
+            
+            <button id="newGameBtn">شروع بازی جدید</button>
+        </div>
+
+    </div>
+
+    <!-- کتابخانه‌های جاوا اسکریپت (ترتیب فراخوانی بسیار مهم است) -->
+    <!-- ۱. ابتدا jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- ۲. سپس کتابخانه صفحه شطرنج -->
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <!-- ۳. سپس منطق بازی شطرنج -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <!-- ۴. و در نهایت کد اصلی خودت -->
+    <script src="script.js"></script>
+
+</body>
+</html>
