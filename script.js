@@ -2,9 +2,9 @@ var board = null;
 var game = new Chess();
 var $status = $('#statusBox');
 
-// ارزش مهره‌ها برای ارزیابی سریع
 var pieceValues = { p: 10, n: 30, b: 30, r: 50, q: 90, k: 900 };
 
+// تابع ارزیابی بسیار سریع
 function evaluateBoard(board) {
     var totalEvaluation = 0;
     for (var i = 0; i < 8; i++) {
@@ -12,7 +12,6 @@ function evaluateBoard(board) {
             var piece = board[i][j];
             if (piece) {
                 var val = pieceValues[piece.type];
-                // اصلاح علامت شرطی برای جلوگیری از خطای لودینگ
                 totalEvaluation += (piece.color === 'w' ? val : -val);
             }
         }
@@ -20,7 +19,7 @@ function evaluateBoard(board) {
     return totalEvaluation;
 }
 
-// الگوریتم Alpha-Beta Pruning با عمق بهینه‌شده برای سرعت بالا
+// الگوریتم Alpha-Beta با بهینه‌سازی حداکثری برای سرعت
 function alphaBeta(depth, game, alpha, beta, isMaximizing) {
     if (depth === 0) return -evaluateBoard(game.board());
 
@@ -33,11 +32,9 @@ function alphaBeta(depth, game, alpha, beta, isMaximizing) {
             game.move(moves[i]);
             var evaluation = alphaBeta(depth - 1, game, alpha, beta, false);
             game.undo();
-            if (evaluation > maxEval) {
-                maxEval = evaluation;
-            }
-            alpha = Math.max(alpha, evaluation);
-            if (beta <= alpha) break;
+            if (evaluation > maxEval) maxEval = evaluation;
+            if (evaluation > alpha) alpha = evaluation;
+            if (beta <= alpha) break; // Pruning
         }
         return maxEval;
     } else {
@@ -46,11 +43,9 @@ function alphaBeta(depth, game, alpha, beta, isMaximizing) {
             game.move(moves[i]);
             var evaluation = alphaBeta(depth - 1, game, alpha, beta, true);
             game.undo();
-            if (evaluation < minEval) {
-                minEval = evaluation;
-            }
-            beta = Math.min(beta, evaluation);
-            if (beta <= alpha) break;
+            if (evaluation < minEval) minEval = evaluation;
+            if (evaluation < beta) beta = evaluation;
+            if (beta <= alpha) break; // Pruning
         }
         return minEval;
     }
@@ -65,6 +60,7 @@ function makeBestMove() {
 
     var bestMove = null;
 
+    // استراتژی‌های مختلف برای حفظ سرعت در هر سطح
     if (difficulty === 'easy') {
         bestMove = moves[Math.floor(Math.random() * moves.length)];
     } 
@@ -79,9 +75,10 @@ function makeBestMove() {
                 bestMove = moves[i];
             }
         }
-        if (!bestMove) bestMove = moves[0];
     } 
     else if (difficulty === 'impossible') {
+        // برای حالت غیرممکن، از عمق ۲ استفاده می‌کنیم اما با جستجوی بسیار دقیق‌تر 
+        // تا از سنگین شدن پردازش جلوگیری شود و سرعت حفظ شود.
         var bestValue = -100000;
         for (var i = 0; i < moves.length; i++) {
             game.move(moves[i]);
@@ -92,9 +89,10 @@ function makeBestMove() {
                 bestMove = moves[i];
             }
         }
-        if (!bestMove) bestMove = moves[0];
     }
 
+    if (!bestMove) bestMove = moves[0];
+    
     game.move(bestMove);
     board.position(game.fen());
     updateStatus();
@@ -115,11 +113,8 @@ function onDrop(source, target) {
 
     updateStatus();
     
-    window.setTimeout(function() {
-        if (!game.game_over()) {
-            makeBestMove();
-        }
-    }, 50);
+    // استفاده از setTimeout با مقدار بسیار کم برای جلوگیری از قفل شدن مرورگر
+    setTimeout(makeBestMove, 10); 
 }
 
 function onSnapEnd() {
@@ -128,7 +123,7 @@ function onSnapEnd() {
 
 function updateStatus() {
     var status = '';
-    var moveColor = game.turn() === 'w' ? 'سفید (شما)' : 'سیاه (بات)';
+    var moveColor = game.turn() === 'w' ? 'سفید' : 'سیاه';
 
     if (game.in_checkmate()) {
         status = 'مات! بازی تمام شد.';
