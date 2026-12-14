@@ -1,0 +1,65 @@
+/* chessboard.min.css */
+.chessboard-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.board-b7m3 {
+  position: relative;
+  width: 100%;
+  /* استفاده از CSS Grid برای ایجاد ۸x۸ خانه */
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  user-select: none;
+}
+
+.square-55d63 {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+/* رنگ خانه‌های سیاه و سفید */
+.white-1e1d7 {
+  background-color: #f0d9b5;
+}
+
+.black-3c85d {
+  background-color: #b58863;
+}
+
+/* استایل مهره‌ها */
+.piece-417dp {
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  cursor: grab;
+}
+
+.piece-417dp:active {
+  cursor: grabbing;
+}
+
+/* استایل هنگام انتخاب کردن مهره */
+.highlight-white {
+  box-shadow: inset 0 0 3px 3px yellow;
+}
+
+.highlight-black {
+  box-shadow: inset 0 0 3px 3px blue;
+}
+
+/* استایل برای موبایل و ریسپانسیو بودن */
+@media (max-width: 480px) {
+  .board-b7m3 {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+  }
+}
