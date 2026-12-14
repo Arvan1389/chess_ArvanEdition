@@ -2,50 +2,262 @@
 <html lang="fa">
 <head>
     <meta charset="UTF-8">
-    <!-- این خط برای جلوگیری از زوم و حرکت ناخواسته صفحه در موبایل حیاتی است -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Chess Pro - Arvan Edition</title>
+    <title>Arvan Chess Pro</title>
     
-    <!-- فایل CSS شما -->
-    <link rel="stylesheet" href="style.css">
+    <!-- فراخوانی فایل CSS محلی که ساختی -->
+    <link rel="stylesheet" href="chessboard.min.css">
     
-    <!-- کتابخانه‌های مورد نیاز از طریق CDN -->
-    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --panel-color: #2d2d2d;
+            --accent-color: #007bff;
+            --text-color: #ffffff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+        }
+
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        #board {
+            width: 90vw;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .info-panel {
+            width: 90vw;
+            max-width: 400px;
+            margin-top: 15px;
+            background: var(--panel-color);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .status-text {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 10px 5px;
+            border: none;
+            border-radius: 5px;
+            background: var(--accent-color);
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        button.active {
+            background: #28a745;
+            font-weight: bold;
+        }
+
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            font-size: 1.5rem;
+        }
+    </style>
 </head>
 <body>
 
-    <!-- کانتینر اصلی برای مدیریت چیدمان در موبایل و دسکتاپ -->
-    <div id="game-container">
-        
-        <!-- نمایش وضعیت بازی (کیش، مات یا نوبت) -->
-        <div id="statusBox">در حال بارگذاری...</div>
-        
-        <!-- صفحه اصلی شطرنج -->
-        <div id="board"></div>
+<div id="loading-overlay">در حال بارگذاری...</div>
 
-        <!-- بخش تنظیمات و انتخاب سطح سختی -->
+<div id="app-container">
+    <div id="board"></div>
+    
+    <div class="info-panel">
+        <div id="status" class="status-text">آماده سازی...</div>
+        
         <div class="controls">
-            <div id="evalBox">سطح سختی:</div>
-            <select id="difficulty">
-                <option value="easy">آسان</option>
-                <option value="medium">متوسط</option>
-                <option value="impossible">غیرممکن (God Mode)</option>
-            </select>
-            
-            <button id="newGameBtn">شروع بازی جدید</button>
+            <button id="btn-easy" onclick="setDifficulty('easy')">آسان</button>
+            <button id="btn-medium" class="active" onclick="setDifficulty('medium')">متوسط</button>
+            <button id="btn-hard" onclick="setDifficulty('hard')">ناممکن</button>
         </div>
-
+        
+        <button onclick="resetGame()" style="width: 100%; margin-top: 10px; background: #dc3545;">شروع مجدد</button>
     </div>
+</div>
 
-    <!-- کتابخانه‌های جاوا اسکریپت (ترتیب فراخوانی بسیار مهم است) -->
-    <!-- ۱. ابتدا jQuery -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <!-- ۲. سپس کتابخانه صفحه شطرنج -->
-    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
-    <!-- ۳. سپس منطق بازی شطرنج -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-    <!-- ۴. و در نهایت کد اصلی خودت -->
-    <script src="script.js"></script>
+<!-- کتابخانه‌ها: اول jQuery، بعد Chessboard و در آخر منطق بازی -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="chessboard.min.js"></script> <!-- فایل محلی تو -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+<script>
+    let board = null;
+    let game = new Chess();
+    let difficulty = 'medium';
+    const statusEl = document.getElementById('status');
+    const loadingEl = document.getElementById('loading-overlay');
+
+    // --- AI Logic (Minimax + Alpha-Beta) ---
+    const pieceValues = { p: 10, n: 30, b: 30, r: 50, q: 90, k: 900 };
+
+    function evaluateBoard(game) {
+        let totalEvaluation = 0;
+        const board = game.board();
+        for (let i = 0; i < 8; i++) {
+            for (let j = 0; j < 8; j++) {
+                const piece = board[i][j];
+                if (piece) {
+                    const val = pieceValues[piece.type] || 0;
+                    totalEvaluation += (piece.color === 'w' ? -val : val);
+                }
+            }
+        }
+        return totalEvaluation;
+    }
+
+    function minimax(game, depth, alpha, beta, isMaximizingPlayer) {
+        if (depth === 0) return evaluateBoard(game);
+        const moves = game.moves();
+        if (isMaximizingPlayer) {
+            let bestEval = -9999;
+            for (const move of moves) {
+                game.move(move);
+                bestEval = Math.max(bestEval, minimax(game, depth - 1, alpha, beta, !isMaximizingPlayer));
+                game.undo();
+                alpha = Math.max(alpha, bestEval);
+                if (beta <= alpha) break;
+            }
+            return bestEval;
+        } else {
+            let bestEval = 9999;
+            for (const move of moves) {
+                game.move(move);
+                bestEval = Math.min(bestEval, minimax(game, depth - 1, alpha, beta, !isMaximizingPlayer));
+                game.undo();
+                beta = Math.min(beta, bestEval);
+                if (beta <= alpha) break;
+            }
+            return bestEval;
+        }
+    }
+
+    function getBestMove(game) {
+        const moves = game.moves();
+        let bestMove = null;
+        let bestValue = -9999;
+        let depth = (difficulty === 'easy') ? 1 : (difficulty === 'medium' ? 2 : 3);
+
+        for (const move of moves) {
+            game.move(move);
+            const boardValue = minimax(game, depth - 1, -10000, 10000, false);
+            game.undo();
+            if (boardValue > bestValue) {
+                bestValue = boardValue;
+                bestMove = move;
+            }
+        }
+        return bestMove;
+    }
+
+    // --- Game Functions ---
+    function onDragStart(source, piece) {
+        if (game.game_over()) return false;
+        if (piece.search(/^b/) !== -1) return false;
+    }
+
+    function makeBestMove() {
+        const move = getBestMove(game);
+        if (move) {
+            game.move(move);
+            board.position(game.fen());
+            updateStatus();
+        }
+    }
+
+    function onDrop(source, target) {
+        const move = game.move({ from: source, to: target, promotion: 'q' });
+        if (move === null) return 'snapback';
+        updateStatus();
+        window.setTimeout(makeBestMove, 250);
+    }
+
+    function onSnapEnd() {
+        board.position(game.fen());
+    }
+
+    function updateStatus() {
+        let status = '';
+        let moveColor = (game.turn() === 'w') ? 'سفید' : 'سیاه';
+        if (game.in_checkmate()) status = `مات شد! ${moveColor} بازنده است.`;
+        else if (game.in_draw()) status = 'مساوی!';
+        else {
+            status = `نوبت ${moveColor} است`;
+            if (game.in_check()) status += ' (کِش)';
+        }
+        statusEl.innerText = status;
+    }
+
+    function setDifficulty(level) {
+        difficulty = level;
+        document.querySelectorAll('.controls button').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(`btn-${level}`).classList.add('active');
+    }
+
+    function resetGame() {
+        game.reset();
+        board.start();
+        updateStatus();
+    }
+
+    // --- Initialization ---
+    $(document).ready(function() {
+        const config = {
+            draggable: true,
+            position: 'start',
+            onDragStart: onDragStart,
+            onDrop: onDrop,
+            onSnapEnd: onSnapEnd
+        };
+        
+        board = Chessboard('board', config);
+        updateStatus();
+        
+        // حذف لایه بارگذاری با اطمینان از اجرای کد
+        setTimeout(() => {
+            loadingEl.style.display = 'none';
+        }, 600);
+    });
+</script>
 
 </body>
 </html>
